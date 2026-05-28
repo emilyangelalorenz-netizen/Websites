@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chubby Pigeon Sanctuary - Deluxe Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #fdfaf6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Navigation Bar */
+        nav {
+            display: flex;
+            background: #2d3748;
+            width: 100%;
+            justify-content: center;
+            gap: 15px;
+            padding: 14px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            z-index: 20;
+        }
+        .nav-btn {
+            background: #4a5568;
+            color: #f7fafc;
+            border: none;
+            padding: 10px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover { background: #ff7675; color: white; transform: translateY(-1px); }
+        .nav-btn.active { background: #ff7675; color: white; box-shadow: inset 0 2px 4px rgba(0,0,0,0.15); }
+
+        /* Screen Wrapper */
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            height: calc(100vh - 80px);
+            padding: 20px;
+        }
+        .screen.active { display: flex; }
+
+        /* PAGE 1: ADOPTION YARD */
+        #adoption-screen { flex-direction: column; align-items: center; overflow-y: auto; }
+        .screen-title { color: #2d3748; margin-bottom: 20px; font-weight: 700; }
+        .adoption-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; width: 100%; padding-bottom: 40px; }
+        .adopt-card {
+            background: white; border: 2px solid #edf2f7; border-radius: 16px; padding: 20px;
+            display: flex; flex-direction: column; align-items: center; box-shadow: 0 6px 15px rgba(0,0,0,0.03); transition: transform 0.2s;
+        }
+        .adopt-card:hover { transform: translateY(-3px); }
+        .card-preview-box { width: 100%; height: 130px; background: linear-gradient(to bottom, #ebf8ff, #bee3f8); border-radius: 12px; position: relative; overflow: hidden; margin-bottom: 15px; }
+        .pigeon-info { text-align: center; margin-bottom: 15px; flex-grow: 1; }
+        .pigeon-name { font-size: 19px; color: #2d3748; margin: 5px 0; font-weight: bold; }
+        .pigeon-personality { font-size: 13px; color: #718096; font-style: italic; background: #f7fafc; padding: 6px 14px; border-radius: 20px; margin-top: 6px; display: inline-block; }
+        .pet-progress-bar { width: 100%; height: 10px; background: #edf2f7; border-radius: 5px; overflow: hidden; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+        .pet-progress-fill { height: 100%; width: 0%; background: linear-gradient(to right, #ff7675, #ff7675); transition: width 0.3s ease; }
+        .pet-action-btn { background: #ff7675; color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+        .pet-action-btn:hover { background: #e84393; }
+        .pet-action-btn.adopted { background: #2ecc71; cursor: default; }
+
+        /* PAGE 2: STYLIZED DOMED BIRD CAGE */
+        .cage-outer-frame { position: relative; margin: 20px auto 0 auto; width: 100%; max-width: 900px; height: calc(100vh - 140px); }
+        .cage-top-loop { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 50px; height: 50px; border: 7px solid #d4af37; border-radius: 50%; z-index: 2; }
+
+        #cage-screen {
+            position: absolute; width: 100%; height: 100%; background: linear-gradient(to bottom, #e0f7fa 0%, #fff9c4 100%);
+            border: 8px solid #d4af37; border-bottom: 24px solid #b3922e; border-radius: 400px 400px 30px 30px;
+            overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.12), inset 0 0 60px rgba(255,255,255,0.6);
+        }
+        .cage-bars-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(90deg, transparent, transparent 26px, rgba(212, 175, 55, 0.25) 26px, rgba(212, 175, 55, 0.25) 28px);
+            pointer-events: none; z-index: 12;
+        }
+        
+        /* Tree & Branches */
+        .cartoon-tree { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 550px; height: 85%; pointer-events: none; z-index: 1; }
+        .trunk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 48px; height: 50%; background: #825a41; border-radius: 6px 6px 0 0; }
+        .canopy { position: absolute; top: 8%; left: 50%; transform: translateX(-50%); width: 420px; height: 48%; background: #4caf50; border-radius: 50%; opacity: 0.95; }
+        .branch { position: absolute; background: #825a41; border-radius: 4px; }
+        .branch.l1 { width: 150px; height: 14px; left: -120px; top: 65%; transform: rotate(-6deg); }
+        .branch.r1 { width: 160px; height: 14px; right: -130px; top: 55%; transform: rotate(8deg); }
+        .branch.l2 { width: 120px; height: 12px; left: -90px; top: 40%; transform: rotate(-10deg); }
+        .branch.r2 { width: 130px; height: 12px; right: -100px; top: 32%; transform: rotate(6deg); }
+        .branch.l3 { width: 90px; height: 10px; left: -60px; top: 18%; transform: rotate(-4deg); }
+        .branch.r3 { width: 90px; height: 10px; right: -60px; top: 12%; transform: rotate(6deg); }
+
+        .ground-grass { position: absolute; bottom: 0; width: 100%; height: 25px; background: #81c784; z-index: 2; }
+        
+        /* Birdbath */
+        .birdbath { position: absolute; bottom: 20px; left: 25%; width: 100px; height: 60px; z-index: 3; pointer-events: none; }
+        .bath-stand { position: absolute; bottom: 0; left: 42px; width: 16px; height: 42px; background: #b0bec5; }
+        .bath-bowl { position: absolute; top: 0; width: 100%; height: 22px; background: #eceff1; border-radius: 50%; border: 2px solid #b0bec5; overflow: hidden; }
+        .bath-water { position: absolute; bottom: 0; width: 100%; height: 12px; background: #4fc3f7; }
+        @keyframes splash { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.4) translateY(-2px); } }
+        .bath-water.splashing { animation: splash 0.12s infinite; }
+
+        /* Swings */
+        .rope-swing { position: absolute; transform-origin: top center; z-index: 3; pointer-events: none; }
+        .rope-swing.s1 { top: 14%; right: 18%; width: 90px; height: 180px; }
+        .rope-swing.s2 { top: 18%; left: 18%; width: 70px; height: 150px; }
+        .rope { position: absolute; background: #b3922e; }
+        .s1 .rope { width: 2.5px; height: 165px; }
+        .s1 .rope.rl { left: 12px; } .s1 .rope.rr { right: 12px; }
+        .s1 .wooden-perch { position: absolute; bottom: 10px; left: 0; width: 100%; height: 10px; background: #cd7f32; border-radius: 3px; }
+        
+        /* Hoop Swing */
+        .s2 .rope { width: 2px; height: 80px; left: 50%; transform: translateX(-50%); }
+        .s2 .hoop { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; border: 5px solid #cd7f32; border-radius: 50%; }
+
+        @keyframes swinging { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+        .active-swing { animation: swinging 2.5s ease-in-out infinite; }
+
+        /* Dressing Room Drop Zone */
+        .wardrobe-zone {
+            position: absolute; bottom: 20px; left: 20px; width: 110px; height: 120px; z-index: 10;
+            background: repeating-linear-gradient(45deg, #ff9ff3, #ff9ff3 10px, #feca57 10px, #feca57 20px);
+            border: 4px solid white; border-radius: 60px 60px 10px 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2); transition: transform 0.2s;
+        }
+        .wardrobe-zone.drag-over { transform: scale(1.1); border-color: #ffeaa7; }
+        .wardrobe-door { width: 60px; height: 80px; background: #2d3748; border-radius: 30px 30px 0 0; position: relative; }
+        .wardrobe-label { position: absolute; top: -30px; background: white; padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; border: 2px solid #2d3748; text-align: center; }
+
+        /* Feeder */
+        .feeder-ui { position: absolute; bottom: 20px; right: 25px; z-index: 15; }
+        .seed { position: absolute; width: 6px; height: 5px; background: #fbc531; border-radius: 50%; z-index: 4; }
+
+        /* --- PIGEON ART & DRAG SYSTEM --- */
+        .pigeon { position: absolute; width: 65px; height: 45px; cursor: grab; z-index: 5; transform-origin: center center; }
+        .pigeon:active { cursor: grabbing; }
+        .pigeon.dragged { z-index: 100; transition: none !important; }
+        .pigeon-body { position: absolute; width: 46px; height: 30px; border-radius: 24px 22px 14px 18px; bottom: 6px; left: 4px; box-shadow: inset -3px -3px 0 rgba(0,0,0,0.08); }
+        .pigeon-neck { position: absolute; width: 16px; height: 18px; top: -8px; right: 10px; transform: rotate(-10deg); border-radius: 6px; }
+        .pigeon-head { position: absolute; width: 24px; height: 24px; border-radius: 50%; top: -20px; right: 4px; }
+        .pigeon-eye { position: absolute; width: 7px; height: 7px; background: #2d3748; border-radius: 50%; top: 5px; right: 5px; }
+        .pigeon-eye::after { content: ''; position: absolute; width: 2.5px; height: 2.5px; background: white; border-radius: 50%; top: 1px; left: 1.5px; }
+        .pigeon-blush { position: absolute; width: 5px; height: 3px; background: #ff7675; opacity: 0.6; border-radius: 50%; top: 12px; right: 6px; }
+        .pigeon-beak { position: absolute; width: 0; height: 0; border-top: 2.5px solid transparent; border-bottom: 2.5px solid transparent; border-left: 6px solid #fbc531; top: 7px; right: -4px; }
+        .pigeon-wing { position: absolute; width: 28px; height: 16px; border-radius: 16px 14px 10px 8px; top: 5px; left: 4px; transform: rotate(4deg); transform-origin: top left; }
+        .pigeon-legs { position: absolute; bottom: -1px; left: 16px; width: 16px; height: 8px; border-left: 2px solid #ff7675; border-right: 2px solid #ff7675; }
+
+        /* PERFECTED ACCESSORIES LAYOUT */
+        .acc-tophat { position: absolute; top: -13px; left: 3px; width: 18px; height: 14px; background: #2d3748; border-radius: 2px 2px 0 0; z-index: 10; }
+        .acc-tophat::after { content: ''; position: absolute; bottom: 0; left: -4px; width: 26px; height: 3px; background: #2d3748; border-radius: 2px; }
+        .acc-tophat::before { content: ''; position: absolute; bottom: 3px; left: 0; width: 100%; height: 3px; background: #e84393; z-index: 11; }
+        
+        .acc-beanie { position: absolute; top: -10px; left: 2px; width: 20px; height: 12px; background: #0984e3; border-radius: 10px 10px 2px 2px; z-index: 10; }
+        .acc-beanie::after { content: ''; position: absolute; top: -5px; left: 6px; width: 8px; height: 8px; background: #74b9ff; border-radius: 50%; }
+
+        /* Neckwear sits inside pigeon-body at base of neck */
+        .acc-bowtie { position: absolute; top: -2px; right: 12px; width: 6px; height: 6px; background: #d63031; border-radius: 50%; z-index: 12; }
+        .acc-bowtie::before, .acc-bowtie::after { content: ''; position: absolute; top: -3px; width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+        .acc-bowtie::before { left: -7px; border-right: 8px solid #d63031; }
+        .acc-bowtie::after { right: -7px; border-left: 8px solid #d63031; }
+        
+        .acc-scarf { position: absolute; top: -4px; right: 6px; width: 22px; height: 8px; background: #00b894; border-radius: 4px; z-index: 12; }
+        .acc-scarf::after { content: ''; position: absolute; top: 6px; right: 2px; width: 6px; height: 14px; background: #00b894; border-radius: 2px; transform: rotate(-15deg); }
+
+        /* Flipped Mechanics */
+        .pigeon.facing-left .pigeon-neck { right: auto; left: 10px; transform: rotate(10deg); }
+        .pigeon.facing-left .pigeon-head { right: auto; left: 4px; }
+        .pigeon.facing-left .pigeon-beak { right: auto; left: -4px; border-left: none; border-right: 6px solid #fbc531; }
+        .pigeon.facing-left .pigeon-eye { right: auto; left: 5px; }
+        .pigeon.facing-left .pigeon-eye::after { left: auto; right: 1.5px; }
+        .pigeon.facing-left .pigeon-blush { right: auto; left: 6px; }
+        .pigeon.facing-left .pigeon-body { border-radius: 22px 24px 18px 14px; }
+        .pigeon.facing-left .pigeon-wing { left: auto; right: 4px; transform: rotate(-4deg); transform-origin: top right; }
+        
+        /* Auto mirror adjustments for neckwear position on body */
+        .pigeon.facing-left .acc-bowtie { right: auto; left: 12px; }
+        .pigeon.facing-left .acc-scarf { right: auto; left: 6px; }
+        .pigeon.facing-left .acc-scarf::after { right: auto; left: 2px; transform: rotate(15deg); }
+
+        /* Animations */
+        @keyframes flap { 0%, 100 { transform: rotate(0deg) scaleY(1); } 50% { transform: rotate(-60deg) scaleY(0.8); } }
+        .pigeon.state-flying .pigeon-wing { animation: flap 0.08s infinite; }
+        @keyframes headBob { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+        .pigeon.state-walking .pigeon-head { animation: headBob 0.18s infinite; }
+        @keyframes drinking { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(35deg); } }
+        .pigeon.state-drinking .pigeon-body { animation: drinking 0.5s ease infinite; }
+
+        .bubble { position: absolute; top: -42px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); border: 1.5px solid #ff7675; padding: 3px 10px; border-radius: 20px; font-size: 11px; white-space: nowrap; opacity: 0; transition: opacity 0.2s; color: #2d3748; font-weight: 700; z-index: 20; pointer-events: none; }
+        .pigeon:hover .bubble { opacity: 1; }
+        
+        #empty-notice { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,0.9); padding: 20px 30px; border-radius: 12px; border: 2px dashed #b3922e; text-align: center; color: #718096; z-index: 2; pointer-events: none;}
+
+        /* WARDROBE MODAL */
+        #wardrobe-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 100; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 400px; border-radius: 20px; padding: 25px; text-align: center; border: 5px solid #ff9ff3; position: relative; }
+        .close-btn { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; color: #718096; }
+        .preview-stage { width: 100%; height: 150px; background: #fdfaf6; border-radius: 10px; border: 2px dashed #dcdde1; position: relative; margin-bottom: 20px; overflow: hidden;}
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .acc-btn { padding: 10px; border: 2px solid #edf2f7; background: white; border-radius: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .acc-btn:hover { border-color: #ff7675; background: #fff0f0; }
+        .acc-btn.active-acc { border-color: #e84393; background: #e84393; color: white; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <button class="nav-btn active" onclick="switchPage('adoption-screen')">🏠 Adoption Yard</button>
+        <button class="nav-btn" onclick="switchPage('cage-screen-wrapper')">👑 Luxury Dome Cage (<span id="cage-count">0</span>)</button>
+    </nav>
+
+    <div id="adoption-screen" class="screen active">
+        <h2 class="screen-title">Pet Pigeons 3 Times to Adopt Them!</h2>
+        <div class="adoption-grid" id="adoption-grid"></div>
+    </div>
+
+    <div id="cage-screen-wrapper" class="screen">
+        <div class="cage-outer-frame">
+            <div class="cage-top-loop"></div>
+            
+            <div id="cage-screen">
+                <div id="empty-notice">Your luxurious dome cage is empty!<br>Go pet and bond with wild pigeons in the yard.</div>
+                
+                <div class="cartoon-tree">
+                    <div class="trunk">
+                        <div class="branch l1"></div><div class="branch r1"></div>
+                        <div class="branch l2"></div><div class="branch r2"></div>
+                        <div class="branch l3"></div><div class="branch r3"></div>
+                    </div>
+                    <div class="canopy"></div>
+                </div>
+
+                <div class="birdbath">
+                    <div class="bath-stand"></div>
+                    <div class="bath-bowl"><div class="bath-water" id="bath-water-layer"></div></div>
+                </div>
+
+                <div class="rope-swing s1 active-swing" id="habitat-swing-1">
+                    <div class="rope rl"></div><div class="rope rr"></div>
+                    <div class="wooden-perch"></div>
+                </div>
+
+                <div class="rope-swing s2 active-swing" id="habitat-swing-2">
+                    <div class="rope"></div>
+                    <div class="hoop"></div>
+                </div>
+
+                <div class="wardrobe-zone" id="wardrobe-zone">
+                    <div class="wardrobe-label">Drop to Dress!</div>
+                    <div class="wardrobe-door"></div>
+                </div>
+
+                <div class="ground-grass"></div>
+                <div class="cage-bars-overlay"></div>
+            </div>
+
+            <div class="feeder-ui">
+                <button class="nav-btn" style="background:#f1c40f; color:#2d3748; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" onclick="scatterSeeds()">🌾 Scatter Seeds</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="wardrobe-modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeWardrobe()">×</span>
+            <h2 id="wardrobe-title" style="margin-top: 0; color: #2d3748;">Dressing Room</h2>
+            <div class="preview-stage" id="wardrobe-preview"></div>
+            
+            <h4 style="margin: 5px 0;">Hats</h4>
+            <div class="btn-grid">
+                <button class="acc-btn" id="opt-acc-tophat" onclick="toggleAccessory('hat', 'acc-tophat', this)">🎩 Top Hat</button>
+                <button class="acc-btn" id="opt-acc-beanie" onclick="toggleAccessory('hat', 'acc-beanie', this)">🧢 Blue Beanie</button>
+            </div>
+            <h4 style="margin: 10px 0 5px 0;">Neckwear</h4>
+            <div class="btn-grid">
+                <button class="acc-btn" id="opt-acc-bowtie" onclick="toggleAccessory('neck', 'acc-bowtie', this)">🎀 Red Bowtie</button>
+                <button class="acc-btn" id="opt-acc-scarf" onclick="toggleAccessory('neck', 'acc-scarf', this)">🧣 Green Scarf</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pigeonData = [
+            { id: 1, name: "Waddles", personality: "Chubby branch lounger", bodyColor: "#b2bec3", wingColor: "#7f8c8d", headColor: "#95a5a6", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+            { id: 2, name: "Pip", personality: "Loves splashing in the bath", bodyColor: "#dfe6e9", wingColor: "#b2bec3", headColor: "#b2bec3", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+            { id: 3, name: "Pidgeotto", personality: "High-altitude dome acrobat", bodyColor: "#f5f6fa", wingColor: "#dcdde1", headColor: "#dfe4ea", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+            { id: 4, name: "Bubbles", personality: "Always looking for sweet seeds", bodyColor: "#ced6e0", wingColor: "#747d8c", headColor: "#a4b0be", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+            { id: 5, name: "Feathers", personality: "Obsessed with riding the swings", bodyColor: "#57606f", wingColor: "#2f3542", headColor: "#2f3542", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+            { id: 6, name: "Coo-Coo", personality: "Shy and ultra cozy explorer", bodyColor: "#ffeaa7", wingColor: "#f5cd79", headColor: "#ffeaa7", pets: 0, adopted: false, acc: { hat: null, neck: null } },
+        ];
+
+        let activeSeeds = [];
+        let cagePigeons = [];
+        let activeWardrobeBird = null;
+
+        const branchCoordinates = [
+            { x: 320, y: 395 }, { x: 480, y: 350 }, { x: 350, y: 280 }, 
+            { x: 460, y: 230 }, { x: 380, y: 160 }, { x: 440, y: 130 }
+        ];
+
+        function switchPage(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function renderAdoptionCenter() {
+            const grid = document.getElementById('adoption-grid');
+            grid.innerHTML = "";
+            pigeonData.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "adopt-card";
+                card.innerHTML = `
+                    <div class="card-preview-box">
+                        <div class="pigeon" style="left:35%; top:40%; pointer-events:none; transform: scale(1.2)">${createPigeonInner(p)}</div>
+                    </div>
+                    <div class="pigeon-info">
+                        <div class="pigeon-name">${p.name}</div>
+                        <div class="pigeon-personality">✨ ${p.personality}</div>
+                    </div>
+                    <div class="pet-progress-bar"><div class="pet-progress-fill" id="fill-${p.id}" style="width: ${(p.pets/3)*100}%"></div></div>
+                    <button class="pet-action-btn ${p.adopted ? 'adopted' : ''}" id="btn-${p.id}" onclick="petPigeon(${p.id})">
+                        ${p.adopted ? 'Adopted ❤️' : 'Pet to Bond (0/3)'}
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function createPigeonInner(p) {
+            let hatHTML = p.acc.hat ? `<div class="${p.acc.hat}"></div>` : '';
+            let neckHTML = p.acc.neck ? `<div class="${p.acc.neck}"></div>` : '';
+            return `
+                <div class="pigeon-body" style="background: ${p.bodyColor}">
+                    ${neckHTML}
+                    <div class="pigeon-neck" style="background: ${p.bodyColor}"></div>
+                    <div class="pigeon-head" style="background: ${p.headColor}">
+                        ${hatHTML}
+                        <div class="pigeon-eye"></div>
+                        <div class="pigeon-blush"></div>
+                        <div class="pigeon-beak"></div>
+                    </div>
+                    <div class="pigeon-wing" style="background: ${p.wingColor}"></div>
+                    <div class="pigeon-legs"></div>
+                </div>
+                <div class="bubble">✨ ${p.name} (*coo*)</div>
+            `;
+        }
+
+        function petPigeon(id) {
+            const p = pigeonData.find(item => item.id === id);
+            if (p.adopted) return;
+            p.pets++;
+            const fill = document.getElementById(`fill-${id}`);
+            const btn = document.getElementById(`btn-${id}`);
+            if (fill) fill.style.width = `${(p.pets / 3) * 100}%`;
+            if (btn) btn.innerText = `Pet to Bond (${p.pets}/3)`;
+            if (p.pets >= 3) {
+                p.adopted = true;
+                btn.innerText = "Adopted ❤️";
+                btn.classList.add('adopted');
+                document.getElementById('empty-notice').style.display = 'none';
+                spawnInSanctuary(p);
+                document.getElementById('cage-count').innerText = cagePigeons.length;
+            }
+        }
+
+        function spawnInSanctuary(pData) {
+            const container = document.getElementById('cage-screen');
+            const pElem = document.createElement('div');
+            pElem.className = 'pigeon state-walking';
+            pElem.innerHTML = createPigeonInner(pData);
+            container.appendChild(pElem);
+
+            let bird = {
+                element: pElem, data: pData, state: 'walking',
+                x: container.clientWidth / 2, y: container.clientHeight - 35,
+                targetX: container.clientWidth / 2, targetY: container.clientHeight - 35,
+                speed: 1.5, onSwing: null, isDragging: false
+            };
+            cagePigeons.push(bird);
+
+            pElem.addEventListener('mousedown', (e) => {
+                bird.isDragging = true;
+                bird.onSwing = null;
+                bird.state = 'dragged';
+                bird.element.className = 'pigeon';
+                bird.element.classList.add('dragged');
+                bird.element.style.transform = `scale(1.2) rotate(0deg)`;
+            });
+
+            function chooseNextBehavior() {
+                if(bird.isDragging || bird.onSwing || bird.state === 'bathing') return;
+                if (bird.state === 'drinking') bird.element.className = 'pigeon';
+
+                if (activeSeeds.length > 0 && Math.random() > 0.2) {
+                    const seed = activeSeeds[Math.floor(Math.random() * activeSeeds.length)];
+                    setFlyTarget(bird, parseFloat(seed.style.left), container.clientHeight - 35, 4.0);
+                    return;
+                }
+
+                const roll = Math.random();
+                if (roll < 0.35) {
+                    const branch = branchCoordinates[Math.floor(Math.random() * branchCoordinates.length)];
+                    setFlyTarget(bird, branch.x, branch.y, 4.5);
+                } else if (roll < 0.50) {
+                    setFlyTarget(bird, container.clientWidth * 0.25 + 20, container.clientHeight - 75, 4.0);
+                } else if (roll < 0.65) {
+                    setFlyTarget(bird, container.clientWidth * 0.80, 145, 4.2);
+                } else if (roll < 0.75) {
+                    setFlyTarget(bird, container.clientWidth * 0.22, 190, 4.2);
+                } else {
+                    bird.state = 'walking';
+                    bird.element.className = 'pigeon state-walking';
+                    bird.speed = 1.2;
+                    bird.targetX = Math.random() * (container.clientWidth - 200) + 100;
+                    bird.targetY = container.clientHeight - 35;
+                }
+            }
+
+            function setFlyTarget(b, tx, ty, spd) {
+                b.state = 'flying';
+                b.element.className = 'pigeon state-flying';
+                b.speed = spd;
+                b.targetX = tx;
+                b.targetY = ty;
+            }
+
+            setInterval(() => {
+                if (bird.isDragging) return;
+                
+                if (bird.onSwing) {
+                    const swingElem = document.getElementById(bird.onSwing);
+                    const rect = swingElem.getBoundingClientRect();
+                    const containerRect = container.getBoundingClientRect();
+                    bird.x = (rect.left + rect.width / 2) - containerRect.left - 26;
+                    bird.y = (rect.top + rect.height) - containerRect.top - 28;
+                    bird.element.style.left = bird.x + 'px';
+                    bird.element.style.top = bird.y + 'px';
+                    return;
+                }
+
+                let dx = bird.targetX - bird.x;
+                let dy = bird.targetY - bird.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist > 5) {
+                    bird.x += (dx / dist) * bird.speed;
+                    bird.y += (dy / dist) * bird.speed;
+                    bird.element.style.left = bird.x + 'px';
+                    bird.element.style.top = bird.y + 'px';
+
+                    if (dx < 0) bird.element.classList.add('facing-left');
+                    else bird.element.classList.remove('facing-left');
+
+                    if(bird.state === 'flying') {
+                        let tilt = Math.max(-30, Math.min(30, (dy / dist) * 40)); 
+                        if(dx < 0) tilt = -tilt; 
+                        bird.element.style.transform = `rotate(${tilt}deg)`;
+                    } else {
+                        bird.element.style.transform = `rotate(0deg)`;
+                    }
+
+                } else {
+                    bird.element.style.transform = `rotate(0deg)`;
+                    
+                    if (bird.state === 'flying') {
+                        bird.element.className = 'pigeon';
+                        if (bird.y > container.clientHeight - 90 && bird.x > container.clientWidth * 0.2 && bird.x < container.clientWidth * 0.35) {
+                            bird.state = Math.random() > 0.4 ? 'bathing' : 'drinking';
+                            if(bird.state === 'bathing') document.getElementById('bath-water-layer').classList.add('splashing');
+                            else bird.element.className = 'pigeon state-drinking';
+                        } else if (bird.y > 130 && bird.y < 165 && bird.x > container.clientWidth * 0.75) {
+                            bird.state = 'swinging'; bird.onSwing = 'habitat-swing-1';
+                        } else if (bird.y > 175 && bird.y < 210 && bird.x > container.clientWidth * 0.15 && bird.x < container.clientWidth * 0.3) {
+                            bird.state = 'swinging'; bird.onSwing = 'habitat-swing-2';
+                        } else {
+                            bird.state = 'perching';
+                        }
+                    }
+
+                    if (activeSeeds.length > 0 && bird.y > container.clientHeight - 45) {
+                        activeSeeds.forEach((s, index) => {
+                            if (Math.abs(parseFloat(s.style.left) - bird.x) < 25) {
+                                s.remove(); activeSeeds.splice(index, 1); bird.state = 'walking'; bird.element.className = 'pigeon state-walking';
+                            }
+                        });
+                    }
+                }
+            }, 30);
+
+            setInterval(() => { if(!bird.isDragging && bird.state !== 'bathing' && !bird.onSwing) chooseNextBehavior(); }, 3500 + Math.random() * 2500);
+            chooseNextBehavior();
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            const draggedBird = cagePigeons.find(b => b.isDragging);
+            if (!draggedBird) return;
+
+            const container = document.getElementById('cage-screen');
+            const rect = container.getBoundingClientRect();
+            let newX = e.clientX - rect.left - 30;
+            let newY = e.clientY - rect.top - 20;
+            
+            draggedBird.x = Math.max(20, Math.min(newX, rect.width - 60));
+            draggedBird.y = Math.max(20, Math.min(newY, rect.height - 60));
+            
+            draggedBird.element.style.left = draggedBird.x + 'px';
+            draggedBird.element.style.top = draggedBird.y + 'px';
+
+            const tent = document.getElementById('wardrobe-zone');
+            const tentRect = tent.getBoundingClientRect();
+            if (e.clientX > tentRect.left && e.clientX < tentRect.right && e.clientY > tentRect.top && e.clientY < tentRect.bottom) {
+                tent.classList.add('drag-over');
+            } else {
+                tent.classList.remove('drag-over');
+            }
+        });
+
+        document.addEventListener('mouseup', (e) => {
+            const draggedBird = cagePigeons.find(b => b.isDragging);
+            if (!draggedBird) return;
+
+            draggedBird.isDragging = false;
+            draggedBird.element.classList.remove('dragged');
+            draggedBird.element.style.transform = `rotate(0deg)`;
+            
+            const container = document.getElementById('cage-screen');
+            const containerRect = container.getBoundingClientRect();
+            
+            // Calculate absolute center point of bird for accurate area drop mapping
+            const bCenterX = draggedBird.x + 32;
+            const bCenterY = draggedBird.y + 22;
+
+            // Activity Nodes Coordinates Check
+            const s1 = document.getElementById('habitat-swing-1').getBoundingClientRect();
+            const s1X = (s1.left + s1.width/2) - containerRect.left;
+            const s1Y = s1.bottom - containerRect.top;
+
+            const s2 = document.getElementById('habitat-swing-2').getBoundingClientRect();
+            const s2X = (s2.left + s2.width/2) - containerRect.left;
+            const s2Y = s2.bottom - containerRect.top;
+
+            const bath = document.querySelector('.birdbath').getBoundingClientRect();
+            const bathX = (bath.left + bath.width/2) - containerRect.left;
+            const bathY = bath.top - containerRect.top;
+
+            const tent = document.getElementById('wardrobe-zone');
+            
+            document.getElementById('bath-water-layer').classList.remove('splashing');
+
+            // 1. Dressing Room Trigger
+            if (tent.classList.contains('drag-over')) {
+                tent.classList.remove('drag-over');
+                draggedBird.state = 'walking';
+                draggedBird.element.className = 'pigeon state-walking';
+                openWardrobe(draggedBird);
+                return;
+            }
+
+            // 2. Snap Proximity Computations
+            if (Math.abs(bCenterX - s1X) < 60 && Math.abs(bCenterY - (s1Y - 20)) < 70) {
+                draggedBird.state = 'swinging';
+                draggedBird.onSwing = 'habitat-swing-1';
+                draggedBird.element.className = 'pigeon';
+            } 
+            else if (Math.abs(bCenterX - s2X) < 50 && Math.abs(bCenterY - (s2Y - 20)) < 70) {
+                draggedBird.state = 'swinging';
+                draggedBird.onSwing = 'habitat-swing-2';
+                draggedBird.element.className = 'pigeon';
+            } 
+            else if (Math.abs(bCenterX - bathX) < 65 && Math.abs(bCenterY - bathY) < 65) {
+                draggedBird.state = 'bathing';
+                draggedBird.element.className = 'pigeon';
+                document.getElementById('bath-water-layer').classList.add('splashing');
+                draggedBird.x = bathX - 32;
+                draggedBird.y = bathY - 12;
+                draggedBird.targetX = draggedBird.x;
+                draggedBird.targetY = draggedBird.y;
+                draggedBird.element.style.left = draggedBird.x + 'px';
+                draggedBird.element.style.top = draggedBird.y + 'px';
+            } 
+            else {
+                // Return to natural simulation sandbox variables
+                draggedBird.state = 'walking';
+                draggedBird.element.className = 'pigeon state-walking';
+                draggedBird.targetX = draggedBird.x;
+                draggedBird.targetY = draggedBird.y;
+            }
+        });
+
+        // --- WARDROBE INTERFACES ---
+        function openWardrobe(bird) {
+            activeWardrobeBird = bird;
+            const modal = document.getElementById('wardrobe-modal');
+            document.getElementById('wardrobe-title').innerText = `Dressing Room: ${bird.data.name}`;
+            modal.style.display = 'flex';
+            
+            document.querySelectorAll('.acc-btn').forEach(b => b.classList.remove('active-acc'));
+            if(bird.data.acc.hat) document.getElementById(`opt-${bird.data.acc.hat}`)?.classList.add('active-acc');
+            if(bird.data.acc.neck) document.getElementById(`opt-${bird.data.acc.neck}`)?.classList.add('active-acc');
+            
+            updateWardrobePreview();
+        }
+
+        function closeWardrobe() {
+            document.getElementById('wardrobe-modal').style.display = 'none';
+            activeWardrobeBird = null;
+        }
+
+        function toggleAccessory(type, className, btnElem) {
+            if (!activeWardrobeBird) return;
+            
+            if (activeWardrobeBird.data.acc[type] === className) {
+                activeWardrobeBird.data.acc[type] = null;
+                btnElem.classList.remove('active-acc');
+            } else {
+                activeWardrobeBird.data.acc[type] = className;
+                btnElem.parentElement.querySelectorAll('.acc-btn').forEach(b => b.classList.remove('active-acc'));
+                btnElem.classList.add('active-acc');
+            }
+            
+            updateWardrobePreview();
+            activeWardrobeBird.element.innerHTML = createPigeonInner(activeWardrobeBird.data);
+        }
+
+        function updateWardrobePreview() {
+            if(!activeWardrobeBird) return;
+            document.getElementById('wardrobe-preview').innerHTML = `
+                <div class="pigeon" style="left:50%; top:55%; transform:translate(-50%, -50%) scale(2.2); pointer-events:none;">
+                    ${createPigeonInner(activeWardrobeBird.data)}
+                </div>`;
+        }
+
+        function scatterSeeds() {
+            const container = document.getElementById('cage-screen');
+            for(let i = 0; i < 5; i++) {
+                const seed = document.createElement('div');
+                seed.className = 'seed';
+                const sX = Math.random() * (container.clientWidth - 160) + 80;
+                const landY = container.clientHeight - 12;
+                seed.style.left = sX + 'px'; seed.style.top = '0px';
+                container.appendChild(seed); activeSeeds.push(seed);
+
+                let currY = 0;
+                let grav = setInterval(() => {
+                    if (currY < landY) { currY += 14; seed.style.top = currY + 'px'; } 
+                    else { seed.style.top = landY + 'px'; clearInterval(grav); }
+                }, 20);
+            }
+        }
+
+        renderAdoptionCenter();
+    </script>
+</body>
+</html>
